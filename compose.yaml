@@ -1,0 +1,12 @@
+services:
+  eyewear:
+    build: .
+    image: safety-glasses-check:local
+    ports:
+      - "127.0.0.1:8766:8766"
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety Glasses Check · Visual assessment</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#172940;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:880px;margin:auto;padding:23px 24px 36px}
+header,.toolbar,section,#result{display:flex;align-items:center;gap:12px}
+header,section{justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:22px}h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:-.9px;display:flex;align-items:center;gap:10px}
+h1 svg{background:#244ec8;padding:6px;border-radius:11px}h2{font-size:20px;letter-spacing:-.5px}
+p{color:#52647b}#meta{font-size:13px;color:#51627a}
+#workspace{background:white;border:1px solid #dbe1ea;border-radius:20px;padding:15px;box-shadow:0 5px 18px #10264308}
+.stage{background:radial-gradient(ellipse at center,#233955,#101d32);height:clamp(250px,40vh,405px);border-radius:12px;display:grid;place-items:center;grid-template:100%/100%;text-align:center;color:white;overflow:hidden}
+.stage>*{grid-area:1/1}.stage img,video{width:100%;height:100%;object-fit:contain}video{transform:scaleX(-1)}
+.stage.drag{outline:3px solid #456deb}#idle{font-size:19px;font-weight:600}#idle span{color:#c6d2e5;font-size:14px;font-weight:400}
+[hidden]{display:none!important}
+button,select,input{background:white;color:#233954;border:1px solid #cfd8e4;border-radius:10px;font:inherit;font-size:14px;padding:11px 16px;max-width:100%}
+button{font-weight:600;cursor:pointer}button:hover{background:#eef3ff}.primary{color:white;background:#254dcc;border-color:#254dcc}.primary:hover{background:#1e40ae}button:disabled{opacity:.55}
+:focus-visible{outline:3px solid #618def;outline-offset:3px}
+.toolbar{padding:14px 0 0;flex-wrap:wrap}#clear{margin-left:auto;border:0;color:#53647a}
+#result{border-top:1px solid #e5e9ef;margin-top:14px;padding:15px 6px 3px}#label{font-size:23px;color:#214db7}#label[data-kind=review],#label[data-kind=error]{color:#994208}
+#detail{font-size:14px}#crop{border-radius:10px;width:62px;height:62px}#meta{margin-left:auto;white-space:nowrap}
+#metrics{margin-top:18px}#metricsTitle{font-size:17px;font-weight:600;cursor:pointer;padding:6px 0 10px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.metrics article{background:white;border:1px solid #dbe1ea;border-radius:14px;padding:18px}
+.metrics h2{font-size:15px;letter-spacing:0}
+.metrics strong{display:block;font-size:28px;color:#254dcc;margin:4px 0}
+.metrics p,.metrics label{font-size:14px}
+.metrics strong{font-size:34px;line-height:1.3;margin-top:12px}
+.metrics .split{border-top:1px solid #e3e9f1;margin-top:14px;padding-top:10px}
+.metrics label{display:flex;justify-content:space-between;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.metrics label b{font-variant-numeric:tabular-nums}
+.metrics progress{display:block;border:0;width:100%;height:7px;border-radius:6px;overflow:hidden;background:#e6edf7;accent-color:#254dcc}
+.metrics progress::-webkit-progress-bar{background:#e6edf7}
+.metrics progress::-webkit-progress-value{background:#254dcc;border-radius:6px}
+.metrics progress::-moz-progress-bar{background:#254dcc;border-radius:6px}
+@media(max-width:650px){.metrics{grid-template-columns:1fr}h1{font-size:19px}main{padding:16px 12px}#workspace{padding:10px}header{margin-bottom:14px}.toolbar{gap:5px}.toolbar button{font-size:13px;padding:10px}#result{align-items:start}#meta{display:none}#crop{width:44px;height:44px}#label{font-size:20px}}
+#source{color:#52647b;font-size:11px;letter-spacing:1.3px;font-weight:700}
+#result:has(#crop:not([hidden])){background:#edf3ff;border:0;border-radius:12px;padding:14px}
+dialog{width:min(440px,92vw);padding:24px;border:0;border-radius:18px;color:inherit;box-shadow:0 20px 80px #101d3233}
+dialog::backdrop{background:#101d3299}
+#dropzone{margin:18px 0;padding:28px 12px;text-align:center;border:2px dashed #aabde4;border-radius:12px;background:#f6f9ff}
+#dropzone.drag{border-color:#254dcc;background:#e6efff}
+#dropzone p{font-size:13px;margin:5px 0 18px}
+dialog form{text-align:right}
+#confidence{font-size:14px;color:#2349a6;font-weight:600;margin:2px 0 5px}
+</style>
+<main>
+<header><h1><svg width="36" height="36" viewBox="0 0 28 28" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"><path d="M2 12h10v4a5 5 0 0 1-10 0zM16 12h10v4a5 5 0 0 1-10 0zM12 14h4M2 12l3-6m21 6-3-6"/></svg>Safety Glasses Check</h1></header>
+<div id="workspace">
+<div class="stage"><div id="idle">Show one face, with or without glasses<br><span>Use your webcam or drop a photo here</span></div>
+<video muted playsinline hidden></video><img hidden alt="Uploaded photo preview"></div>
+<div class="toolbar"><button class="primary" id="cam">Webcam</button><button id="upload" aria-haspopup="dialog">Upload Image</button><button hidden id="pin">Freeze frame</button><button id="clear">Clear</button></div>
+<dialog id="picker" aria-labelledby="uploadTitle">
+<h2 id="uploadTitle">Upload Image</h2>
+<p>Choose a photo showing one face.</p>
+<div id="dropzone">
+<strong>Drag and drop a photo here</strong>
+<p>JPG, PNG or WebP · Up to 8 MB</p>
+<button class="primary" id="browse" autofocus>Browse Files</button>
+</div>
+<form method="dialog"><button>Cancel</button></form>
+<input type="file" id="file" hidden accept="image/jpeg,image/png,image/webp">
+</dialog>
+<div id="result" aria-live="polite" hidden><canvas id="crop" width="144" height="144" hidden aria-label="Analyzed face"></canvas><div><small id="source"></small><h2 id="label"></h2><p id="confidence" hidden></p><p id="detail"></p></div><span id="meta"></span></div>
+</div>
+
+<details id="metrics" open>
+  <summary id="metricsTitle">Model Results</summary>
+  <div class="metrics">
+    <article>
+      <h2 id="prediction">Estimated confidence</h2>
+      <strong id="score">—</strong>
+      <p id="scoreNote">Upload a photo or start the webcam.</p>
+    </article>
+    <article>
+      <h2>Estimated probabilities</h2>
+      <label for="safety_glasses">Safety glasses <b>—</b></label>
+      <progress id="safety_glasses" value="0" max="1"></progress>
+      <label for="regular_glasses">Regular glasses <b>—</b></label>
+      <progress id="regular_glasses" value="0" max="1"></progress>
+      <label for="no_eyewear">No eyewear <b>—</b></label>
+      <progress id="no_eyewear" value="0" max="1"></progress>
+    </article>
+  </div>
+</details>
+</main>
+<script>
+const $=s=>document.querySelector(s), video=$('video'),img=$('.stage img'),cam=$('#cam'),file=$('#file')
+const titles={safety_glasses:'Safety glasses',no_eyewear:'No eyewear',regular_glasses:'Regular glasses',review:'Needs review',error:'Unavailable'}
+let stream,url,generation=0
+const percent=value=>(100*value).toFixed(1)+'%'
+function updateCards(label,reason,probabilities){
+ const valid=Number.isFinite(probabilities?.[label])
+ $('#prediction').textContent=valid?titles[label]:'Estimated confidence'
+ $('#score').textContent=valid?percent(probabilities[label]):'—'
+ $('#scoreNote').textContent=valid?'Estimated confidence for this '+(stream?'frame.':'image.'):
+   (label?'No estimate available.':reason||'Upload a photo or start the webcam.')
+ for(const bar of document.querySelectorAll('#metrics progress')){
+  const value=probabilities?.[bar.id]
+  const available=valid&&Number.isFinite(value)
+  bar.value=available?value:0
+  const text=available?percent(value):'—'
+  bar.previousElementSibling.querySelector('b').textContent=text
+  bar.setAttribute('aria-valuetext',available?text:'Unavailable')
+ }
+}
+function show(label='',reason='',probabilities){
+ updateCards(label,reason,probabilities)
+ $('#source').textContent=label?(stream?'LIVE RESULT':'IMAGE RESULT'):''
+ $('#confidence').hidden=true
+ $('#confidence').textContent=''
+ $('#result').hidden=!label&&!reason
+ $('#clear').hidden=!label&&!reason
+ if(label==='review'&&reason.startsWith('No clear face')){
+  label='no_face'
+  reason='Try a front-facing photo with both eyes visible.'
+ }
+
+ $('#label').dataset.kind=label;$('#crop').hidden=true;$('#meta').textContent='';$('#label').textContent=label==='no_face'?'No face detected':titles[label]||'Working…';$('#detail').textContent=reason
+}
+function reset(){
+
+ generation++;$('#pin').hidden=true;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null
+ if(url)URL.revokeObjectURL(url);url=null;img.removeAttribute('src');img.hidden=video.hidden=true
+ $('#idle').hidden=false;cam.textContent='Webcam';file.value='';show()
+}
+async function post(path,body){
+ const r=await fetch(path,{method:'POST',body,signal:AbortSignal.timeout(20000)})
+ if(!r.ok)throw Error();return r.json()
+}
+async function inspect(blob,id){
+ try{const r=await post('/analyze',blob);if(id!==generation)return
+ show(r.label,r.reason,r.probabilities)
+ if(Number.isFinite(r.confidence)&&r.label!=='review'){
+  $('#confidence').textContent='Estimated confidence: '+(100*r.confidence).toFixed(1)+'%'
+  $('#confidence').hidden=false
+ }
+ if(r.ms!=null)$('#meta').textContent=r.ms+' ms'
+ if(r.box){
+  const bitmap=await createImageBitmap(blob)
+  if(id===generation){
+   const [x,y,w,h]=r.box,crop=$('#crop')
+   crop.getContext('2d').drawImage(bitmap,x*bitmap.width,y*bitmap.height,w*bitmap.width,h*bitmap.height,0,0,144,144)
+   crop.hidden=false
+  }
+  bitmap.close()
+ }}
+ catch{if(id===generation)show('error','Local service unavailable. Check the terminal and try again.')}
+}
+cam.onclick=async()=>{
+ if(stream){reset();return}
+ reset();const id=generation;show('','Waiting for camera permission…')
+ try{
+ const media=await navigator.mediaDevices.getUserMedia({video:{width:960,facingMode:'user'},audio:false})
+ if(id!==generation){media.getTracks().forEach(t=>t.stop());return}
+ stream=media;cam.textContent='Stop Webcam';video.srcObject=stream
+ stream.getVideoTracks()[0].onended=()=>{if(id===generation){reset();show('error','Camera disconnected.')}}
+ await video.play();if(id!==generation)return
+ $('#pin').hidden=false;video.hidden=false;$('#idle').hidden=true
+ const c=document.createElement('canvas')
+ async function tick(){
+ if(id!==generation)return
+ if(video.readyState<2||!video.videoWidth){show('review','Waiting for a clear frame.');setTimeout(tick,400);return}
+ c.width=video.videoWidth;c.height=video.videoHeight;c.getContext('2d').drawImage(video,0,0)
+ const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.92))
+ if(id!==generation)return
+ await inspect(blob,id);if(id===generation)setTimeout(tick,500)
+ }
+ tick()
+ }catch{if(id===generation){reset();show('error','Camera blocked or unavailable. Check permissions or upload a photo.')}}
+}
+$('#clear').onclick=reset
+reset()
+const picker=$('#picker')
+$('#upload').onclick=()=>{
+ if(stream || !img.src)reset()
+ file.value=''
+ picker.showModal()
+}
+$('#browse').onclick=()=>file.click()
+file.onchange=()=>selectImage(file.files)
+function selectImage(files){
+ if(!files.length)return
+ const photo=files[0],count=files.length
+ if(picker.open)picker.close()
+ reset()
+ if(count===1)display(photo)
+ else show('review','Drop one image at a time.')
+}
+async function display(f){
+ const id=generation
+ if(!f.size||f.size>8388608||!['image/jpeg','image/png','image/webp'].includes(f.type)){show('review','Use JPG, PNG or WebP up to 8 MB.');return}
+ show('','Checking photo…');await inspect(f,id)
+ if(id!==generation||$('#detail').textContent.startsWith('Invalid photo'))return
+ url=URL.createObjectURL(f);img.src=url;img.hidden=false;$('#idle').hidden=true
+}
+window.onpagehide=reset
+document.onvisibilitychange=()=>{if(document.hidden&&stream)reset()}
+for(const zone of [$('.stage'),$('#dropzone')]){
+ zone.ondragover=e=>{e.preventDefault();zone.classList.add('drag')}
+ zone.ondragleave=()=>zone.classList.remove('drag')
+ zone.ondrop=e=>{
+  e.preventDefault()
+  zone.classList.remove('drag')
+  selectImage(e.dataTransfer.files)
+ }
+}
+picker.onclose=()=>$('#dropzone').classList.remove('drag')
+$('#pin').onclick=()=>{
+ const c=document.createElement('canvas')
+ c.width=video.videoWidth;c.height=video.videoHeight
+ c.getContext('2d').drawImage(video,0,0)
+ reset();const id=generation
+ c.toBlob(b=>{if(b&&id===generation)display(b)},'image/jpeg',.92)
+}
+</script></html>

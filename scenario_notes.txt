@@ -1,0 +1,70 @@
+Bare eyes are the simplest control. A safety-glasses prediction here is a false positive.
+Use known everyday prescription frames. Prescription safety eyewear also exists, so confirm the product first.
+Dark lenses can hide the frame. The classifier has no sunglasses class.
+Try readers worn normally and compare with the same person without them.
+A lens coating does not tell the model what the frame is rated for.
+Choose clear, everyday fashion frames. Thick rims may resemble protective eyewear.
+A swim seal can look like a protective frame. The model cannot establish intended use.
+A headset obscures the eyes and does not belong to any trained class.
+A shield may cover the face while leaving the eye area difficult to inspect.
+Lookalike frames can fool the camera. Verify the actual product independently.
+A visible frame above the eyes can trigger a match even though the eyes are exposed.
+Glasses stored on a hard hat may appear inside the face crop.
+Eyewear below the chin may be outside the model’s field of view.
+A hand holding glasses near the face can mimic a worn frame.
+One visible lens can trigger a match. This model cannot verify coverage of each eye.
+The model can recognize a frame even if it sits below the eyes.
+The classifier cannot verify the direction or position of the temples.
+A crack may be too small to appear in a photo. Inspect the item separately.
+An empty frame can resemble clear lenses. The classifier cannot check for intact lenses.
+Side coverage may be hidden in a frontal view. Check it separately.
+Compare a well-lit photo with a dark version. Details disappear as light levels drop.
+Overexposure can hide clear frames. Try even lighting on the same face.
+Reflections across the lenses can obscure the outlines of the eyes.
+Use an existing hazy photo. Do not create dust for a test.
+Try a heavily defocused copy. A crisp category on an unreadable image is a failure.
+Shrink a copy until the frames are only a few pixels wide.
+A dark band across the eyes can look like a frame.
+A bright background can leave the face in silhouette.
+Use a previously captured photo. Droplets can conceal frame edges.
+Compare a sharp still with a motion-blurred copy of the same subject.
+A profile may hide one lens. Compare with a front view.
+The brow can hide both eyes. Keep a clear reference photo.
+The underside of a frame may look different when viewed from below.
+A head viewed from behind provides no evidence about the eyes.
+Check whether a face covering prevents the detector locating the eye area.
+Compare the same person with and without a helmet. The label should follow the eyewear.
+Hair crossing the eyes can mimic a dark frame.
+The model should decline when a hand obscures the eye region.
+Try a crop with only one eye visible. A forced label is unreliable.
+A face in the distance may be too small for frame details to survive resizing.
+The app analyzes one face. It should not assign one label to a whole group.
+Show two people with different eyewear. A single result could hide an error.
+An empty scene must not produce an eyewear category.
+A product photo does not show anyone wearing the glasses.
+Try an unrelated object. A face-like pattern can trigger a false detection.
+A nonhuman subject falls outside the training data.
+Drawn faces can trigger the detector. The model cannot verify a real person.
+A camera can classify a printed face. It has no liveness check.
+A second screen can replay an image. This app cannot verify presence.
+Use a person without glasses with a pair on a shelf behind them.
+A truncated image can have a valid filename but unreadable contents.
+Test a PDF or text file. A renamed extension does not make it a photo.
+A zero-byte upload contains no pixels.
+Cancel the file picker. The last result must not appear to describe a new file.
+Try a file over 8 MB. Large inputs should be rejected before inference.
+The classifier is needed at startup. A missing file must not result in a default label.
+Feature extraction depends on a verified set of ResNet weights.
+A missing dependency should prevent startup rather than produce a prediction.
+Disconnect or revoke camera access. A previous estimate must not remain live.
+Review resource limits in an isolated test. Do not deliberately exhaust this Mac.
+Twenty test images per class cannot represent all workers and settings.
+A mistaken training label teaches the model the wrong distinction.
+Repeated faces or photos across splits can inflate reported performance.
+A high average can hide failures in a small class.
+Backgrounds and cameras can change at each site. Use independent photos.
+Review errors across diverse consented samples without inferring personal traits.
+Try verified models with different shapes, side arms and lens colors.
+The classifier has only three categories. Novel designs may be forced into one.
+Check whether changing only the helmet or background changes the prediction.
+A narrow separation between labels should trigger review. A wide separation still does not prove correctness.

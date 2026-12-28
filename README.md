@@ -26,3 +26,49 @@ Local inputs are excluded from Git. The manifest in images/face_transfer records
 The frozen ImageNet encoder uses https://download.pytorch.org/models/resnet18-f37072fd.pth in images/weights/. The local people_transfer.joblib contains the trained classifier only. Provide one cropped face per prediction. The model always selects one of two classes.
 
 On 40 test photos, the original edge method got 31 correct and transfer learning got 36. The experiment used a custom split with one crop per source filename stem and checks for duplicate and similar photos. The test set was inspected during development, and different photos may show the same person. Independent validation is still needed.
+
+## Safety Glasses Check camera and uploads
+
+From this project directory on the prepared Mac, activate the virtual environment and start the loopback server.
+
+    source .venv/bin/activate
+    python camera.py
+
+Open http://127.0.0.1:8765 in Chrome. Choose Webcam or Upload Image. Use one consenting person facing forward. Drop a photo in the dialog or choose Browse Files. Model Results starts expanded and can be collapsed. Stop Webcam ends capture. Clear removes the preview. The server analyzes frames in memory. Do not expose this development server to the network.
+
+The standalone POST /checks endpoint requires local test photos and runs 15 checks on selected examples and input handling. The two difficult examples are intentional regression fixtures for observed errors. A mismatch is a failure, not a safety decision. See NEGATIVE_TESTS.md for the broader manual checklist. File checks include simulated invalid bytes. Browser permission, hardware, resource failures and operational hazards need separate testing.
+
+### Local files and evaluation
+
+Install requirements-camera.txt in a compatible environment if needed. The original binary experiment stays separate. The Git repository alone cannot reproduce this local run. The image folders, manifests, models and weights are excluded. Keep the ResNet weights and OpenCV YuNet face_detection_yunet_2023mar.onnx (local name images/weights/face.onnx). Use only trusted local model files.
+
+    python eyewear.py
+    python evaluate_camera.py
+
+The first command retrains and replaces eyewear_three.joblib and eyewear_calibration.joblib. The second replays the 60 test photos through the face and quality checks. There is no automatic learning from user inputs. The model uses frozen ResNet-18 features and a linear three-class SVM. The 0.3 minimum pairwise margin is a heuristic, not a calibrated probability.
+
+Added 80 train and 20 test examples of regular glasses, selected visually from https://www.kaggle.com/datasets/sehriyarmemmedli/facecropped-glasses-vs-noglasses-dataset (source paths in images/regular/manifest.json). Check source permissions before reuse. The original two classes each retain 80 train and 20 test images. Different sources, crop styles and possible repeated individuals can bias results. On these development photos, the direct classifier got 55/60. The full pipeline had 48 correct, 3 wrong and 9 reviews. One no-eyewear image was incorrectly labeled safety glasses. Do not use this prototype to authorize access, certify PPE or monitor compliance. Independent workplace validation and human review are required.
+
+## Run Safety Glasses Check with Docker
+
+A fresh clone needs the four files listed below. Obtain them from a trusted project maintainer through a private channel and put them at the indicated paths. Start Docker Desktop, then run this from the project directory:
+
+    docker compose up --build -d --wait
+
+Open http://127.0.0.1:8766/ on the same computer. Use this exact address because the app validates the browser host and origin. Webcam capture runs in the browser with permission. No camera device needs to be passed into Docker. Upload Image works without camera access.
+
+    docker compose ps
+    docker compose logs --tail=50 eyewear
+    docker compose down
+
+The local build requires these trusted artifacts that Git ignores:
+
+- eyewear_three.joblib and eyewear_calibration.joblib (matching pair)
+- images/weights/face.onnx
+- images/weights/resnet18-f37072fd.pth
+
+The image includes these files for inference. Keep the image private. Training photos, the local Python environment and the optional photo-based test suite are excluded. Model Results shows the current prediction and calibrated probabilities. No retraining happens at startup. Rebuild after changing the code or models. The standalone Python server still defaults to port 8765.
+
+### Per-image confidence
+
+Run python eyewear.py to generate the matching classifier and calibration files, then rebuild Docker. Logistic regression maps the three pairwise SVM scores to estimated probabilities using five-fold out-of-fold predictions on the 240 training crops. The image result displays the estimate for the predicted class. Model Results shows all three probabilities. Review cases have no score. The estimate is not a guarantee of correctness or safety compliance. The 60 development test images are too few to establish calibration on new people or cameras.
