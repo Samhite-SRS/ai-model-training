@@ -16,3 +16,6 @@ images/*
 images/weights/*
 !images/weights/face.onnx
 !images/weights/resnet18-f37072fd.pth
+
+!kaggle_model.py
+!best_safety_glasses_model.pth

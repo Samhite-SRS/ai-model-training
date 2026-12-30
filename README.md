@@ -72,3 +72,11 @@ The image includes these files for inference. Keep the image private. Training p
 ### Per-image confidence
 
 Run python eyewear.py to generate the matching classifier and calibration files, then rebuild Docker. Logistic regression maps the three pairwise SVM scores to estimated probabilities using five-fold out-of-fold predictions on the 240 training crops. The image result displays the estimate for the predicted class. Model Results shows all three probabilities. Review cases have no score. The estimate is not a guarantee of correctness or safety compliance. The 60 development test images are too few to establish calibration on new people or cameras.
+
+### Compare the original and Kaggle models
+
+Place the private checkpoint `best_safety_glasses_model.pth` beside `camera.py`. Restart Python or run `docker compose up --build -d --wait` and open http://127.0.0.1:8766/. The checkpoint is included in the local Docker image at build time. Keep that image private. The notebook alone contains no trained weights.
+
+Select **Compare models** and use Webcam or Upload Image. Both classifiers run on the same accepted face crop when the checkpoint is loaded. The switch changes the display without recapturing the frame. Face quality failures suppress both predictions. The original SVM can also request review separately. Disagreements require manual inspection. The Kaggle softmax score is uncalibrated and should not be ranked against the original calibrated confidence. Neither output verifies protection.
+
+For local testing with the original sample images available, run `python -m unittest test_comparison`. The test uses temporary synthetic weights to check class order, review handling and fallback.

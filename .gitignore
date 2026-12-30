@@ -3,3 +3,7 @@ images/
 *.joblib
 __pycache__/
 .DS_Store
+
+*.pth
+/safety-glasses-model-training.ipynb
+/safety_glasses_dataset*.zip

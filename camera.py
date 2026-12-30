@@ -1,5 +1,7 @@
 """Loopback-only app for single-person eyewear demonstrations."""
 import os
+import logging
+from kaggle_model import KaggleModel
 from hashlib import sha256
 import io
 import json
@@ -23,6 +25,7 @@ HOST = f'127.0.0.1:{PORT}'
 BIND = '0.0.0.0' if CONTAINER else '127.0.0.1'
 LIMIT = 8 * 1024 * 1024
 LOCK = threading.Lock()
+KAGGLE_PATH = ROOT / 'best_safety_glasses_model.pth'
 SAMPLES = {
     '/sample/safety': 'images/face_transfer/test/safety_glasses/24.png',
     '/sample/regular': 'images/regular/test/202.jpg',
@@ -48,6 +51,15 @@ def decode(raw):
 class Analyzer:
     def __init__(self):
         self.net = encoder()
+        self.kaggle = None
+        self.kaggle_error = 'Kaggle weights missing. Add best_safety_glasses_model.pth and rebuild Docker or restart Python.'
+        path = KAGGLE_PATH
+        if path.is_file():
+            try:
+                self.kaggle = KaggleModel(path)
+            except Exception:
+                logging.exception('Cannot initialize Kaggle model')
+                self.kaggle_error = 'Check the Kaggle checkpoint format and restart.'
         self.model = joblib.load(MODEL)
         digest, self.calibration = joblib.load(CALIBRATOR)
         if digest != sha256(MODEL.read_bytes()).hexdigest():
@@ -83,7 +95,8 @@ class Analyzer:
             return review('Improve lighting on the face.')
         if cv2.Laplacian(cv2.resize(face,(128,128)),cv2.CV_64F).var()<45:
             return review('Face looks blurry. Hold still and refocus.')
-        vector=describe(self.net,[image.crop(box)])
+        crop = image.crop(box)
+        vector=describe(self.net,[crop])
         label=self.model.predict(vector)[0]
         margins=self.model.decision_function(vector)[0]
         pairs=combinations(self.model.classes_,2)
@@ -103,6 +116,14 @@ class Analyzer:
                 for name, value in zip(self.calibration.classes_, probabilities)
             }
             result['confidence'] = result['probabilities'][str(label)]
+        if self.kaggle is None:
+            result['kaggle'] = {'label': 'error', 'reason': self.kaggle_error}
+        else:
+            try:
+                result['kaggle'] = self.kaggle.predict(crop)
+            except Exception:
+                logging.exception('Kaggle inference failed')
+                result['kaggle'] = {'label': 'error', 'reason': 'Kaggle prediction unavailable.'}
         result.update(box=[l/w, t/h, (r-l)/w, (d-t)/h], margin=round(float(min(wins)), 3))
         return result
 

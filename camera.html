@@ -44,9 +44,17 @@ dialog::backdrop{background:#101d3299}
 #dropzone p{font-size:13px;margin:5px 0 18px}
 dialog form{text-align:right}
 #confidence{font-size:14px;color:#2349a6;font-weight:600;margin:2px 0 5px}
+#compareOption{display:flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;font-size:14px}
+#compare{accent-color:#254dcc;width:18px;height:18px;margin:0}
+#comparison h2{color:#53647a;font-weight:500;font-size:14px}
+#comparison strong{font-size:23px;margin:7px 0}
+#comparison article:last-child strong{color:#08756a}
+#comparison strong[data-muted]{color:#81541d}
+#comparison p{overflow-wrap:anywhere}
+#comparison article{min-width:0}
 </style>
 <main>
-<header><h1><svg width="36" height="36" viewBox="0 0 28 28" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"><path d="M2 12h10v4a5 5 0 0 1-10 0zM16 12h10v4a5 5 0 0 1-10 0zM12 14h4M2 12l3-6m21 6-3-6"/></svg>Safety Glasses Check</h1></header>
+<header><h1><svg width="36" height="36" viewBox="0 0 28 28" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"><path d="M2 12h10v4a5 5 0 0 1-10 0zM16 12h10v4a5 5 0 0 1-10 0zM12 14h4M2 12l3-6m21 6-3-6"/></svg>Safety Glasses Check</h1><label id="compareOption"><input type="checkbox" id="compare">Compare models</label></header>
 <div id="workspace">
 <div class="stage"><div id="idle">Show one face, with or without glasses<br><span>Use your webcam or drop a photo here</span></div>
 <video muted playsinline hidden></video><img hidden alt="Uploaded photo preview"></div>
@@ -67,7 +75,11 @@ dialog form{text-align:right}
 
 <details id="metrics" open>
   <summary id="metricsTitle">Model Results</summary>
-  <div class="metrics">
+  <div id="comparison" class="metrics" hidden>
+    <article><h2>Original · ResNet-18 + SVM</h2><strong>—</strong><p></p></article>
+    <article><h2>Kaggle · Fine-tuned ResNet-18</h2><strong>—</strong><p></p></article>
+  </div>
+  <div class="metrics" id="single">
     <article>
       <h2 id="prediction">Estimated confidence</h2>
       <strong id="score">—</strong>
@@ -105,7 +117,47 @@ function updateCards(label,reason,probabilities){
   bar.setAttribute('aria-valuetext',available?text:'Unavailable')
  }
 }
+let currentResult=null
+function renderMode(){
+ const comparing=$('#compare').checked
+ $('#comparison').hidden=!comparing
+ $('#single').hidden=comparing
+ $('#metricsTitle').textContent=comparing?'Model comparison':'Model Results'
+ const r=currentResult
+ if(!r)return
+ const k=r.kaggle
+ const pair=comparing&&k
+ const hasV1=Number.isFinite(r.confidence),hasV2=Number.isFinite(k?.score)
+ let title=titles[r.label],note=r.reason,kind=r.label
+ if(pair){
+  if(!hasV2){title='Kaggle unavailable';kind='error';note=k.reason}
+  else if(!hasV1){title='Needs review';kind='review'}
+  else if(r.label!==k.label){title='Models disagree';kind='review';note='Check the eyewear manually.'}
+  else {title='Both predict '+titles[r.label].toLowerCase()}
+  note+=' Scores use different methods and cannot verify protection.'
+ }
+ if(k){
+  $('#label').textContent=title
+  $('#label').dataset.kind=kind
+  $('#detail').textContent=note
+ }
+ $('#confidence').hidden=comparing||!hasV1
+ const cards=$('#comparison').children
+ for(const [card,value,available,caption] of [
+   [cards[0],r,hasV1,'Estimated confidence'],
+   [cards[1],k,hasV2,'Model score (uncalibrated)']
+ ]){
+  const prediction=card.querySelector('strong')
+  prediction.textContent=titles[value?.label||r.label]||'—'
+  prediction.toggleAttribute('data-muted',!available)
+  card.querySelector('p').textContent=available?caption+' · '+percent(value.confidence??value.score):
+    (value?.reason||r.reason||'Upload a photo or start the webcam.')
+ }
+}
+$('#compare').onchange=()=>{$('#metrics').open=true;renderMode()}
 function show(label='',reason='',probabilities){
+ currentResult={label,reason}
+ renderMode()
  updateCards(label,reason,probabilities)
  $('#source').textContent=label?(stream?'LIVE RESULT':'IMAGE RESULT'):''
  $('#confidence').hidden=true
@@ -136,6 +188,7 @@ async function inspect(blob,id){
   $('#confidence').textContent='Estimated confidence: '+(100*r.confidence).toFixed(1)+'%'
   $('#confidence').hidden=false
  }
+ currentResult=r;renderMode()
  if(r.ms!=null)$('#meta').textContent=r.ms+' ms'
  if(r.box){
   const bitmap=await createImageBitmap(blob)
@@ -195,6 +248,7 @@ async function display(f){
  if(id!==generation||$('#detail').textContent.startsWith('Invalid photo'))return
  url=URL.createObjectURL(f);img.src=url;img.hidden=false;$('#idle').hidden=true
 }
+show()
 window.onpagehide=reset
 document.onvisibilitychange=()=>{if(document.hidden&&stream)reset()}
 for(const zone of [$('.stage'),$('#dropzone')]){
